@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>La petite foreuse</title>
-<meta name="claude:search" content="Version d'essai de La petite foreuse, un jeu de forage incrémental pour téléphone en français. La roche cassée tombe en milliers de petits pixels de sa couleur qui s'entassent au sol, et une deuxième machine, la ramasseuse, les avale pour les rapporter à la base. On passe d'une machine à l'autre. La partie commence déjà équipée.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="theme-color" content="#2b1719">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Foreuse">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito+Sans:wght@500;700&display=swap">
 <style>
 :root{color-scheme:dark;--panel:#2b1719;--row:#3d2224;--ink:#fff1dc;--soft:#d9b9a2;--hot:#ff6b3d;--gold:#ffd34d;--num:'Pixelify Sans',ui-monospace,monospace}
@@ -139,7 +146,7 @@ h3{font:700 18px var(--num);margin:12px 0 8px}
 #dGros{font:700 54px var(--num);color:var(--gold);text-align:center;letter-spacing:.14em;margin:4px 0 14px}#dGros:empty{display:none}
 #cZone{width:100%;box-sizing:border-box;border:0;border-radius:12px;background:#160b0c;color:#fff1dc;padding:10px;font-size:16px;resize:none;margin-bottom:8px}#cTxt{min-height:1.3em;color:#7fe0b0;font-weight:700}
 #optB.duo::after{content:'';position:absolute;right:5px;top:5px;width:10px;height:10px;border-radius:5px;background:#7fe0b0;box-shadow:0 0 0 2px #24161a}#optB{position:relative}
-#duoB{background:#1f5f58}
+#duoB{background:#1f5f58}#instB{width:100%;text-align:left;background:#7a4a14}#instB[hidden]{display:none}#instT ol{margin:0 0 12px;padding-left:22px}#instT li{margin-bottom:8px}
 #mondes button{width:100%;text-align:left;background:var(--row);border-radius:12px;padding:10px 14px;margin-bottom:8px;min-height:64px}#mondes b{font-size:17px}#mondes small{display:block;font-size:14px;color:var(--soft)}#mondes .ici{box-shadow:inset 0 0 0 3px var(--gold)}#mondes .clos{opacity:.6}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -216,6 +223,7 @@ h3{font:700 18px var(--num);margin:12px 0 8px}
 <div class="fond" id="options"><div class="feuille">
   <div class="tete"><h2>Options</h2></div>
   <div class="corps">
+    <button class="op" id="instB" hidden><span><b>Installer le jeu</b><small>Une icône, comme une appli</small></span></button>
     <button class="op" id="duoB"><span><b>Jouer à deux</b><small id="duoS">Chacun sur son téléphone</small></span></button>
     <button class="op" role="switch" data-op="son"><span><b>Son</b></span><span class="bas"></span></button>
     <label class="op" id="opMo"><span><b>Machines</b><small>Moteurs, forage</small></span><input type="range" min="0" max="100" step="5" data-vol="mo" aria-label="Volume des machines"></label>
@@ -237,6 +245,12 @@ h3{font:700 18px var(--num);margin:12px 0 8px}
     <div id="dAtt" hidden><p id="dTxt"></p><div id="dGros"></div><button class="gros" id="dLien">Envoyer le lien</button></div>
   </div>
   <div class="pied"><button class="gros" id="dOk">Fermer</button><button class="lien" id="dStop" style="width:100%" hidden>Arrêter le jeu à deux</button></div>
+</div></div>
+
+<div class="fond" id="inst"><div class="feuille">
+  <div class="tete"><h2>Installer le jeu</h2></div>
+  <div class="corps" id="instT"></div>
+  <div class="pied"><button class="gros" id="iOk">Fermer</button></div>
 </div></div>
 
 <div class="fond" id="copie"><div class="feuille">
@@ -2029,6 +2043,13 @@ if(partie) demarre(); else { // il y a une ancienne partie : on demande, sans ri
 $('duoB').onclick=()=>{ $('options').classList.remove('on'); gardeOptions(); majDuo(); $('duo').classList.add('on'); }; $('dOk').onclick=()=>{ $('duo').classList.remove('on'); pause=pauseOp; };
 $('dInvite').onclick=()=>heberge(); $('dRej').onclick=()=>rejoint($('dCode').value); $('dCode').onkeydown=e=>{ if(e.key=='Enter') rejoint($('dCode').value); }; $('dStop').onclick=quitteDuo;
 $('dLien').onclick=async()=>{ const url=lienD(), text='Viens creuser avec moi dans La petite foreuse ! Code : '+NET.code; if(navigator.share) try{ await navigator.share({title:'La petite foreuse',text,url}); return; }catch(e){ if(e.name=='AbortError') return; } try{ await navigator.clipboard.writeText(url); toast('Lien copié'); }catch(e){ motD=url; majDuo(); } };
+/* ---------- installer le jeu sur le téléphone (seulement depuis la page GitHub) ---------- */
+let invite=null; const installe=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true, PWA=!ICI&&location.protocol.startsWith('http');
+if(PWA){ addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); invite=e; }); addEventListener('appinstalled',()=>{ invite=null; $('instB').hidden=true; toast('Le jeu est installé !'); }); $('instB').hidden=installe();
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); if(installe()&&navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }
+$('instB').onclick=async()=>{ if(invite){ const e=invite; invite=null; e.prompt(); return; }
+  $('instT').innerHTML=/iphone|ipad|ipod/i.test(navigator.userAgent)?'<ol><li>Ouvre cette page dans <b>Safari</b>.</li><li>Touche le bouton <b>Partager</b> (le carré avec une flèche).</li><li>Choisis <b>Sur l\'écran d\'accueil</b>, puis <b>Ajouter</b>.</li></ol><p><b>Tu as déjà une partie ici ?</b> Sur iPhone, l\'appli commence une partie à part. Avant, utilise «&nbsp;Copier ma partie&nbsp;», puis colle-la dans l\'appli.</p>':'<ol><li>Ouvre cette page dans <b>Chrome</b>.</li><li>Touche les <b>trois points</b> en haut à droite.</li><li>Choisis <b>Installer l\'application</b> ou <b>Ajouter à l\'écran d\'accueil</b>.</li></ol><p>Ta partie te suit toute seule dans l\'appli.</p>';
+  $('options').classList.remove('on'); gardeOptions(); $('inst').classList.add('on'); }; $('iOk').onclick=()=>{ $('inst').classList.remove('on'); pause=pauseOp; };
 $('copB').onclick=()=>{ if(NET.on&&!NET.hote){ toast('C\'est la partie de ton équipier'); return; } $('options').classList.remove('on'); gardeOptions(); surR=false; $('cTxt').textContent=''; $('cRep').textContent='Reprendre cette partie'; $('copie').classList.add('on'); }; $('cOk').onclick=()=>{ $('copie').classList.remove('on'); pause=pauseOp; }; $('cCop').onclick=copiePartie; $('cRep').onclick=reprendPartie;
 $('pNeuf').onclick=()=>{bloque=false;prendPartie('2');}; $('pVieux').onclick=()=>{bloque=false;prendPartie('1');};
 $('autreP').onclick=()=>prendPartie(partie=='1'?'2':'1');
