@@ -762,6 +762,8 @@ const PIECES={
 const effet=p=>{ const e=P.usure[p]; return e>.6?1:.45+e/.6*.55; }; // 1 = normal, 0,45 au pire
 const etat=()=>{ let t=0,m=1; for(const p in PIECES){t+=P.usure[p]/5;m=Math.min(m,P.usure[p]);} return (t+m)/2; };
 function use(p,q){ if(F.m!='fore') return; q*=(1-.12*N('acier'))*(etage(5)?.8:1)*(1-.15*Ra('coque')); const a=P.usure[p]; P.usure[p]=Math.max(0,a-q); if(a>=.3&&P.usure[p]<.3) toast(PIECES[p].nom+(p=='meche'||p=='coque'?' très abîmée':p=='chenilles'?' très abîmées':' très abîmé')+' : passe au garage'); }
+// le camion : au-delà de 24, la vitesse ne monte presque plus, et le doigt la dose (près du centre = doucement)
+const frein=v=>F.m!='ram'||v<=24?v:Math.min(32,24+(v-24)*.06), dose=()=>F.m!='ram'||!doigt?1:.35+.65*borne((Math.hypot(doigt.x-doigt.x0,doigt.y-doigt.y0)-12)/34,0,1);
 const lent=()=>(1+.1*Ra('chenilles'))*(1-.15*N('colosse'))*(F.m=='ram'?1.45*(1+.1*N('huile'))*(1-.15*N('titan')):effet('chenilles'));
 const prix=k=>Math.round(AMELIOS[k].prix*AMELIOS[k].x**P.niv[k]);
 const coucheA=y=>{let c=0;while(c<5&&y>=COUCHES[c+1].debut)c++;return c;};
@@ -944,7 +946,7 @@ function boum(){ const n=N('dyna'); if(!n||F.m=='ram'||F.bombe>0||aBase()||pause
   secousse=.7; booms.push([F.x+Math.cos(F.a)*R,F.y+Math.sin(F.a)*R,7+2*n,force()*(1.5+n)*(1+N('artificier'))]); try{OPT.vib&&navigator.vibrate&&navigator.vibrate(60)}catch(e){} }
 const butte=(nx,ny,R)=>{let n=0;for(let y=Math.max(0,Math.floor(ny-R));y<=Math.min(H-1,ny+R);y++)for(let x=Math.max(0,Math.floor(nx-R));x<=Math.min(W-1,nx+R);x++)if(pv[y*W+x]&&(x+.5-nx)**2+(y+.5-ny)**2<(R-.3)**2)n++;return n>R*(F.m=='ram'?1.6:.9);};
 function glisse(dt){ // sur la glace, la machine continue sur sa lancée
-  if(!(F.elan>.05)) return; F.elan-=dt*.9; const R=F.m=='ram'?RR():V('tete'),v=V('vitesse')*lent()*F.elan*dt,nx=borne(F.x+Math.cos(F.a)*v,R,W-R),ny=F.y+Math.sin(F.a)*v;
+  if(!(F.elan>.05)) return; F.elan-=dt*.9; const R=F.m=='ram'?RR():V('tete'),v=frein(V('vitesse')*lent())*F.elan*dt,nx=borne(F.x+Math.cos(F.a)*v,R,W-R),ny=F.y+Math.sin(F.a)*v;
   if(ny<R+1||ny>H-R||butte(nx,ny,R)){F.elan=0;return;} F.x=nx;F.y=ny;F.meche+=dt*5;suit();
 }
 let tLi=0;
@@ -981,7 +983,7 @@ function pas(dt){
       if(n>=pv[i]) casse(i,x,y); else pv[i]-=n;
     }
   // elle avance si le passage est presque libre
-  const x0=F.x, y0=F.y; let av=V('vitesse')*lent()*(touche?1:1+.15*N('turbo'))*(N('asc')&&F.y>0&&!(F.fore>.2)?2:1)*dt; const seuil=R*(F.m=='ram'?1.6:.9); let gene=seuil; { let n=0; for(let y=Math.max(0,Math.floor(F.y-R));y<=Math.min(H-1,F.y+R);y++)for(let x=Math.max(0,Math.floor(F.x-R));x<=Math.min(W-1,F.x+R);x++)if(pv[y*W+x]&&(x+.5-F.x)**2+(y+.5-F.y)**2<(R-.3)**2)n++; if(n>seuil) gene=n; }
+  const x0=F.x, y0=F.y; let av=frein(V('vitesse')*lent()*(touche?1:1+.15*N('turbo'))*(N('asc')&&F.y>0&&!(F.fore>.2)?2:1))*dose()*dt; const seuil=R*(F.m=='ram'?1.6:.9); let gene=seuil; { let n=0; for(let y=Math.max(0,Math.floor(F.y-R));y<=Math.min(H-1,F.y+R);y++)for(let x=Math.max(0,Math.floor(F.x-R));x<=Math.min(W-1,F.x+R);x++)if(pv[y*W+x]&&(x+.5-F.x)**2+(y+.5-F.y)**2<(R-.3)**2)n++; if(n>seuil) gene=n; }
  
   for(let k=0;k<4;k++,av/=2){
     const nx=borne(F.x+cx*av,R,W-R), ny=borne(F.y+cy*av,-SOL-R,H-R); let s=0;
